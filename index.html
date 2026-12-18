@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriGas · Panel de administración</title>
+<meta name="claude:search" content="Panel de administración de NutriGas, un biodigestor comunitario hecho con un tanque IBC. Muestra métricas detalladas de producción de biogás, temperatura, pH y carga de residuos con gráficos animados, el estado del IBC y una agenda mensual con los turnos de los colaboradores que toman las mediciones. Estilo azul marino con acentos lima, celeste y amarillo, parecido a un dashboard de administración.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#061a33;--navy2:#0b2747;--lime:#cbea3b;--sky:#8bc8f5;--sun:#f4d44d;--bg:light-dark(#eef3f9,#04101f);--card:light-dark(#fff,#0b2140);--ink:light-dark(#061a33,#e8f0f9);--soft:light-dark(#52657c,#a6b8cd);--line:light-dark(#dbe5f0,#1d3a5e);--c1:light-dark(#2b7cc0,#8bc8f5);--c2:light-dark(#6f9410,#cbea3b);--c3:light-dark(#b8900f,#f4d44d);--bad:light-dark(#c8432b,#ff8a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-weight:800;line-height:1.08;margin:0}
+h3{font-size:16px;margin:0 0 4px}
+button,select,input{font:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.sub{color:var(--soft);font-size:13px;margin:0 0 12px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:900px){body{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<style>
+aside{background:var(--navy);color:#f2f7fd;position:sticky;top:0;height:100vh;padding:22px 16px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;font:900 22px "Playfair Display",Georgia,serif;margin:0 6px 22px;text-decoration:none;color:inherit}
+.brand img{height:36px}.brand b{color:var(--sun)}
+aside a.nv{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:#b3c6dc;text-decoration:none;font-weight:500}
+aside a.nv:hover,aside a.nv.on{background:#ffffff12;color:#fff}
+aside a.nv i{width:10px;height:10px;border-radius:3px;background:currentColor;opacity:.6}
+aside a.nv.on i{background:var(--lime);opacity:1}
+.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#ffffff0d;font-size:13px}
+.me span{width:36px;height:36px;border-radius:50%;background:var(--sky);color:var(--navy);display:grid;place-items:center;font-weight:700}
+@media(max-width:900px){aside{position:sticky;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px;z-index:5}.brand{margin:0 10px 0 0;font-size:18px}.brand img{height:28px}aside a.nv{flex:none}aside a.nv i,.me{display:none}}
+</style>
+<aside>
+  <a class="brand" href="#resumen"><img src="icono.png" alt=""><span>NUTRI<b>GAS</b></span></a>
+  <a class="nv on" href="#resumen"><i></i>Resumen</a>
+  <a class="nv" href="#metricas"><i></i>Métricas</a>
+  <a class="nv" href="#agenda"><i></i>Agenda de turnos</a>
+  <a class="nv" href="#mediciones"><i></i>Mediciones</a>
+  <a class="nv" href="#equipo"><i></i>Colaboradores</a>
+  <div class="me"><span>AD</span><div><b>Admin</b><br>Equipo NutriGas</div></div>
+</aside>
+
+<main>
+<style>
+main{padding:26px clamp(16px,3vw,36px) 60px;display:grid;gap:22px;max-width:1360px;width:100%}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:end}
+.top h1{font-size:clamp(28px,3.6vw,42px);max-width:22em}
+.top p{margin:6px 0 0;color:var(--soft)}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px}
+.pill b{color:var(--c2)}
+.demo{font-size:13px;color:var(--soft);margin:0}
+</style>
+<section class="top" id="resumen">
+  <div>
+    <p id="hoyTxt" style="margin:0 0 6px"></p>
+    <h1 id="titular">El IBC rinde medio metro cúbico de biogás por día y está en rango</h1>
+    <p class="demo">Panel de muestra con datos simulados para la presentación.</p>
+  </div>
+  <div class="pill">Próximo turno: <b id="prox"></b></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.kpi p{margin:0;color:var(--soft);font-size:13px}
+.kpi .v{font:800 34px/1.1 "Playfair Display",Georgia,serif;margin:6px 0 4px}
+.kpi .v small{font:600 14px Poppins,sans-serif;margin-left:4px;color:var(--soft)}
+.kpi .d{font-size:12px;font-weight:600}
+.up{color:var(--c2)}.dn{color:var(--bad)}.ok{color:var(--c1)}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:28px}}
+</style>
+<section class="kpis" id="kpis"></section>
+
+<style>
+.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.ch{width:100%;height:200px;display:block;overflow:visible}
+.ch text{font:11px Poppins,sans-serif;fill:var(--soft)}
+.ch .gl{stroke:var(--line)}
+.ch .ln{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.ch .br{transform-box:fill-box;transform-origin:50% 100%}
+.ch .lab{font-weight:700;fill:var(--ink);font-size:12px}
+.ibc{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:center}
+.ibc svg{width:100%}
+#lvl{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform 1.8s cubic-bezier(.2,.8,.2,1)}
+.rows{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rows li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px;font-size:14px}
+.rows li span{color:var(--soft)}
+@media(max-width:1100px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="g2" id="metricas">
+  <div class="card">
+    <h3>Biogás producido por día</h3>
+    <p class="sub">Últimos 30 días, en m³ medidos con el caudalímetro</p>
+    <svg class="ch" id="chProd" data-color="var(--c1)" data-area="1" data-dec="2" data-u=" m³"></svg>
+  </div>
+  <div class="card">
+    <h3>Estado del IBC</h3>
+    <p class="sub">Última lectura del turno mañana</p>
+    <div class="ibc">
+      <svg viewBox="0 0 120 136" aria-hidden="true">
+        <rect x="12" y="12" width="96" height="100" rx="6" fill="#8bc8f5" opacity=".2"/>
+        <rect id="lvl" x="12" y="12" width="96" height="100" rx="6" fill="#6e5f2c"/>
+        <g stroke="#a7b3c2" stroke-width="3" fill="none"><rect x="10" y="10" width="100" height="104" rx="4"/><path d="M35 10v104M60 10v104M85 10v104M10 36h100M10 62h100M10 88h100"/></g>
+        <rect x="50" y="4" width="20" height="7" rx="2" fill="#a7b3c2"/>
+        <rect x="108" y="96" width="10" height="9" rx="2" fill="#f4d44d"/>
+        <rect x="6" y="118" width="108" height="6" fill="#8a96a6"/><rect x="6" y="128" width="108" height="5" fill="#8a96a6"/>
+      </svg>
+      <ul class="rows" id="ibcRows"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="g3">
+  <div class="card">
+    <h3>Temperatura interna</h3>
+    <p class="sub">°C promedio diario · franja ideal 30 a 38 °C</p>
+    <svg class="ch" id="chTemp" data-color="var(--c3)" data-lo="30" data-hi="38" data-dec="1" data-u=" °C"></svg>
+  </div>
+  <div class="card">
+    <h3>pH de la mezcla</h3>
+    <p class="sub">Promedio diario · franja ideal 6,8 a 7,5</p>
+    <svg class="ch" id="chPh" data-color="var(--c2)" data-lo="6.8" data-hi="7.5" data-dec="2" data-u=""></svg>
+  </div>
+  <div class="card">
+    <h3>Carga de residuos</h3>
+    <p class="sub">kg por día · últimas dos semanas</p>
+    <svg class="ch" id="chKg" data-color="var(--c1)" data-bars="1" data-dec="1" data-u=" kg"></svg>
+  </div>
+</section>
+
+<style>
+.ag{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.calh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.calh h2{font-size:26px;margin-right:auto}
+.ib{min-width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:0 12px;font-weight:600}
+.ib:hover{border-color:var(--ink)}
+.wd,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd span{font-size:12px;color:var(--soft);text-align:center;padding-bottom:4px}
+.day{min-height:92px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:6px;text-align:left;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.day:hover{border-color:var(--c1)}
+.day.out{opacity:.35}
+.day.sel{border:2px solid var(--c1);background:var(--card)}
+.day b{font-size:13px;font-weight:600}
+.day.hoy b{background:var(--lime);color:var(--navy);border-radius:999px;padding:0 7px;align-self:flex-start}
+.chip{font-size:11px;font-weight:600;color:#061a33;border-radius:6px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.pend{background:transparent!important;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--c)}
+.chip.falta{text-decoration:line-through;opacity:.75}
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--soft)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.det h2{font-size:24px;margin-bottom:4px}
+.tl{list-style:none;margin:12px 0 18px;padding:0;display:grid;gap:10px}
+.tl li{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.tl li p{margin:0;font-size:13px;color:var(--soft);grid-column:1/-1}
+.tl select{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font-size:13px}
+.tl .x{border:0;background:none;color:var(--soft);cursor:pointer;font-size:13px;text-decoration:underline;justify-self:start;padding:4px 0;min-height:32px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.add select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font-size:16px}
+.add button{grid-column:1/-1;height:44px;border-radius:10px;border:0;background:var(--navy);color:#fff;font-weight:600;cursor:pointer}
+:root[data-theme=dark] .add button{background:var(--sky);color:var(--navy)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .add button{background:var(--sky);color:var(--navy)}}
+.empty{color:var(--soft);font-size:14px}
+@media(max-width:1100px){.ag{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.day{min-height:56px;padding:4px}.chip{font-size:0;height:6px;padding:0}.wd,.grid{gap:3px}}
+</style>
+<section class="ag" id="agenda">
+  <div class="card">
+    <div class="calh">
+      <h2 id="mes"></h2>
+      <button class="ib" id="prev" aria-label="Mes anterior">‹</button>
+      <button class="ib" id="hoyBtn">Hoy</button>
+      <button class="ib" id="next" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="wd"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
+    <div class="grid" id="cal"></div>
+    <div class="leg" id="leg"></div>
+  </div>
+  <div class="card det" id="det">
+    <h2 id="detT"></h2>
+    <p class="sub" id="detS"></p>
+    <ul class="tl" id="detL"></ul>
+    <form class="add" id="addF">
+      <select id="addC" aria-label="Colaborador"></select>
+      <select id="addH" aria-label="Horario"><option value="08:00">08:00 · Mañana</option><option value="13:00">13:00 · Mediodía</option><option value="19:00">19:00 · Tarde</option></select>
+      <button type="submit">Agregar turno</button>
+    </form>
+  </div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--soft);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line)}
+td.n{font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.al{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.al li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;font-size:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.al li i{width:10px;height:10px;border-radius:50%;margin-top:6px}
+.al small{display:block;color:var(--soft);font-size:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}}
+</style>
+<section class="g2" id="mediciones">
+  <div class="card">
+    <h3>Últimas mediciones</h3>
+    <p class="sub">Cargadas por los colaboradores en cada turno</p>
+    <table class="stack"><thead><tr><th>Fecha</th><th>Colaborador</th><th>Temp.</th><th>pH</th><th>Presión</th><th>CH₄</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+  <div class="card">
+    <h3>Alertas</h3>
+    <p class="sub">Últimos 14 días</p>
+    <ul class="al" id="al"></ul>
+  </div>
+</section>
+
+<style>
+.eq{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.eq li{display:grid;grid-template-columns:150px minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:14px}
+.eq .bar{height:12px;background:var(--bg);border-radius:999px;overflow:hidden}
+.eq .bar i{display:block;height:100%;width:0;border-radius:999px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.eq b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.eq li{grid-template-columns:minmax(0,1fr) 54px}.eq .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="card" id="equipo">
+  <h3>Cumplimiento de turnos por colaborador</h3>
+  <p class="sub">Turnos realizados sobre turnos asignados, desde el 1 de noviembre hasta hoy</p>
+  <ul class="eq" id="eq"></ul>
+</section>
+</main>
+
+<script>
+{
+  const COL = [
+    {n:'Lucía Paz', c:'#cbea3b'}, {n:'Mateo Ruiz', c:'#8bc8f5'}, {n:'Valentina Sosa', c:'#f4d44d'},
+    {n:'Joaquín Díaz', c:'#f2a07b'}, {n:'Camila Herrera', c:'#b9a7f0'}, {n:'Tomás Medina', c:'#7fdcc4'}
+  ];
+  const HRS = {'08:00':'Mañana','13:00':'Mediodía','19:00':'Tarde'};
+  const TAREA = {'08:00':'Carga de residuos, temperatura, pH, presión y lectura del caudalímetro','13:00':'Control de temperatura y presión','19:00':'Temperatura, pH, presión y lectura del caudalímetro'};
+  const KEY = 'ng-panel-turnos-v1';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const pad = n => String(n).padStart(2,'0');
+  const dk = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const dn = d => Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+  const addD = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+  const rnd = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h,16777619); } return ((h>>>0)%10000)/10000; };
+  const f = (n,dec=0) => n.toLocaleString('es-AR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  const now = new Date(), TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate()), TK = dk(TODAY);
+
+  // Datos simulados, deterministas por fecha
+  const prodDay = d => 0.53 + 0.04*Math.sin(dn(d)/4) + (rnd('p'+dk(d))-.5)*0.08;
+  const kgDay = d => 7.8 + rnd('k'+dk(d))*3.2;
+  const meas = (d,h) => {
+    const k = dk(d), x = dn(d);
+    let ph = 7.08 + (rnd('h'+k+h)-.5)*0.3;
+    if (k === '2026-12-14') ph = 6.71;
+    return {
+      temp: 31.2 + 1.1*Math.sin(x/5) + (rnd('t'+k+h)-.5)*1.2 - (h==='08:00'?0.4:0),
+      ph, pres: 11 + (rnd('r'+k+h)-.5)*4, ch4: 57.5 + (rnd('m'+k+h)-.5)*4
+    };
+  };
+  const dayAvg = (d,p) => (meas(d,'08:00')[p] + meas(d,'19:00')[p])/2;
+
+  // Turnos
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+  const store = {};
+  const gen = d => {
+    const k = dk(d), x = dn(d), sun = d.getDay() === 0;
+    return (sun ? ['08:00'] : ['08:00','19:00']).map((h,s) => {
+      let st = 'pend';
+      if (d < TODAY) st = rnd('f'+k+h) < 0.07 ? 'falta' : 'hecho';
+      else if (k === TK && h === '08:00') st = 'hecho';
+      return {c:(x*2+s)%COL.length, h, st};
+    });
+  };
+  const get = d => { const k = dk(d); return store[k] || (store[k] = saved[k] ? saved[k] : gen(d)); };
+  const save = d => { const k = dk(d); saved[k] = store[k]; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch(e) {} };
+
+  // Cabecera
+  document.getElementById('hoyTxt').textContent = TODAY.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
+  const prox = () => {
+    for (let i=0;i<14;i++) {
+      const d = addD(TODAY,i), t = get(d).filter(x=>x.st==='pend').sort((a,b)=>a.h.localeCompare(b.h))[0];
+      if (t) return `${i===0?'hoy':i===1?'mañana':d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric'})} ${t.h} · ${COL[t.c].n}`;
+    }
+    return 'sin turnos';
+  };
+
+  // KPIs
+  const count = (el,to,dec,dur=1400) => {
+    if (reduce) { el.textContent = f(to,dec); return; }
+    const t0 = performance.now();
+    const st = t => { const p = Math.min(1,(t-t0)/dur), e = 1-(1-p)**3; el.textContent = f(to*e,dec); if (p<1) requestAnimationFrame(st); };
+    requestAnimationFrame(st);
+  };
+  const last7 = Array.from({length:7},(_,i)=>prodDay(addD(TODAY,-i))).reduce((a,b)=>a+b)/7;
+  const prev7 = Array.from({length:7},(_,i)=>prodDay(addD(TODAY,-i-7))).reduce((a,b)=>a+b)/7;
+  let acum = 102; for (let d = new Date(2026,11,1); d <= TODAY; d = addD(d,1)) acum += prodDay(d);
+  const mHoy = meas(TODAY,'08:00');
+  const cumpl = () => {
+    let h=0,t=0; for (let d=new Date(2026,10,1); d<=TODAY; d=addD(d,1)) for (const x of get(d)) { if (x.st==='hecho') {h++;t++} else if (x.st==='falta') t++; }
+    return t ? h/t*100 : 100;
+  };
+  const delta = (last7-prev7)/prev7*100;
+  const kp = [
+    {t:'Biogás hoy', v:prodDay(TODAY), dec:2, u:'m³', d:`${delta>=0?'▲':'▼'} ${f(Math.abs(delta),0)} % vs. semana anterior`, cl:delta>=0?'up':'dn'},
+    {t:'Biogás acumulado', v:acum, dec:0, u:'m³', d:`${f(acum/150*100,0)} % de la meta anual`, cl:'ok'},
+    {t:'Temperatura interna', v:mHoy.temp, dec:1, u:'°C', d:mHoy.temp>=30?'En rango':'Bajo el rango ideal', cl:mHoy.temp>=30?'up':'dn'},
+    {t:'pH de la mezcla', v:mHoy.ph, dec:2, u:'', d:mHoy.ph>=6.8?'Estable':'Ácido, revisar', cl:mHoy.ph>=6.8?'up':'dn'},
+    {t:'Metano (CH₄)', v:mHoy.ch4, dec:0, u:'%', d:'Gas apto para cocinar', cl:'ok'},
+    {t:'Turnos cumplidos', v:cumpl(), dec:0, u:'%', d:'Desde el 1 de noviembre', cl:'ok', id:'kCum'}
+  ];
+  document.getElementById('kpis').innerHTML = kp.map((k,i)=>`<div class="kpi"><p>${k.t}</p><div class="v num"><span data-i="${i}">0</span><small>${k.u}</small></div><div class="d ${k.cl}">${k.d}</div></div>`).join('');
+  document.querySelectorAll('#kpis [data-i]').forEach(el=>{ const k = kp[+el.dataset.i]; count(el,k.v,k.dec); });
+
+  // Estado IBC
+  const nivel = 82;
+  document.getElementById('ibcRows').innerHTML = [
+    ['Nivel de llenado', `${nivel} %`], ['Volumen de mezcla', `${f(nivel*10)} L de 1000 L`],
+    ['Presión del gas', `${f(mHoy.pres,1)} mbar`], ['Última carga', `hoy 08:10 · ${f(kgDay(TODAY),1)} kg`]
+  ].map(r=>`<li><span>${r[0]}</span><b class="num">${r[1]}</b></li>`).join('');
+  requestAnimationFrame(()=>setTimeout(()=>document.getElementById('lvl').style.transform = `scaleY(${nivel/100})`, 200));
+
+  // Gráficos
+  const days = n => Array.from({length:n},(_,i)=>addD(TODAY,i-n+1));
+  const lbl = d => `${d.getDate()}/${d.getMonth()+1}`;
+  const series = {
+    chProd: days(30).map(d=>({l:lbl(d), v:prodDay(d)})),
+    chTemp: days(30).map(d=>({l:lbl(d), v:dayAvg(d,'temp')})),
+    chPh: days(30).map(d=>({l:lbl(d), v:dayAvg(d,'ph')})),
+    chKg: days(14).map(d=>({l:lbl(d), v:d.getDay()===0?0:kgDay(d)}))
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const draw = svg => {
+    const o = svg.dataset, pts = series[svg.id], W = svg.clientWidth || 300, H = 200, L = 34, R = 10, T = 14, B = 24;
+    const vals = pts.map(p=>p.v), lo = o.lo ? +o.lo : null, hi = o.hi ? +o.hi : null;
+    let mn = Math.min(...vals, lo ?? Infinity), mx = Math.max(...vals, hi ?? -Infinity);
+    if (o.bars || o.area) mn = 0;
+    const pd = (mx-mn)*0.12 || 1; if (!o.bars && !o.area) mn -= pd; mx += pd;
+    const n = pts.length, X = i => o.bars ? L + (i+.5)*(W-L-R)/n : L + i*(W-L-R)/(n-1), Y = v => T + (1-(v-mn)/(mx-mn))*(H-T-B);
+    const dec = +o.dec, col = o.color;
+    let s = '';
+    for (let g=0; g<3; g++) { const v = mn + (mx-mn)*g/2, y = Y(v); s += `<line class="gl" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text x="${L-6}" y="${y+4}" text-anchor="end">${f(v, dec>1?1:dec===1?0:0)}</text>`; }
+    if (lo !== null) s += `<rect x="${L}" width="${W-L-R}" y="${Y(hi)}" height="${Y(lo)-Y(hi)}" fill="${col}" opacity=".12"/>`;
+    const step = Math.ceil(n/ (W<420?4:6));
+    pts.forEach((p,i)=>{ if ((n-1-i)%step===0) s += `<text x="${X(i)}" y="${H-6}" text-anchor="middle">${p.l}</text>`; });
+    if (o.bars) {
+      const bw = (W-L-R)/n*0.62;
+      pts.forEach((p,i)=>{ s += `<rect class="br" x="${X(i)-bw/2}" y="${Y(p.v)}" width="${bw}" height="${Y(0)-Y(p.v)}" rx="3" fill="${col}"/>`; });
+    } else {
+      const dp = pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join('');
+      if (o.area) s += `<path class="ar" d="${dp}L${X(n-1)} ${Y(mn)}L${X(0)} ${Y(mn)}Z" fill="${col}" opacity=".14"/>`;
+      s += `<path class="ln" d="${dp}" stroke="${col}"/>`;
+      const out = lo !== null ? pts.map((p,i)=>p.v<lo||p.v>hi?i:-1).filter(i=>i>=0) : [];
+      out.forEach(i=>{ s += `<circle cx="${X(i)}" cy="${Y(pts[i].v)}" r="5" fill="var(--bad)"/>`; });
+      const li = n-1; s += `<circle cx="${X(li)}" cy="${Y(pts[li].v)}" r="4.5" fill="${col}"/><text class="lab" x="${X(li)-6}" y="${Y(pts[li].v)-10}" text-anchor="end">${f(pts[li].v,dec)}${o.u}</text>`;
+    }
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    svg.innerHTML = s;
+    if (!svg._seen && !reduce) {
+      const ln = svg.querySelector('.ln'); if (ln) { const len = ln.getTotalLength(); ln.style.strokeDasharray = len; ln.style.strokeDashoffset = len; }
+      svg.querySelectorAll('.br').forEach(b=>b.style.transform='scaleY(0)');
+      svg.querySelectorAll('.ar,circle,.lab').forEach(e=>e.style.opacity=0);
+    }
+  };
+  const reveal = svg => {
+    svg._seen = true;
+    const ln = svg.querySelector('.ln');
+    if (ln) { ln.style.transition = 'stroke-dashoffset 1.6s ease'; ln.style.strokeDashoffset = 0; }
+    svg.querySelectorAll('.br').forEach((b,i)=>{ b.style.transition = `transform .8s ${i*45}ms cubic-bezier(.2,.8,.2,1)`; b.style.transform = 'scaleY(1)'; });
+    svg.querySelectorAll('.ar,circle,.lab').forEach(e=>{ e.style.transition = 'opacity .6s 1.2s'; e.style.opacity = ''; });
+  };
+  const charts = [...document.querySelectorAll('.ch')];
+  const chRO = new ResizeObserver(es=>es.forEach(e=>draw(e.target)));
+  charts.forEach(c=>chRO.observe(c));
+  const chIO = new IntersectionObserver(es=>es.forEach(e=>{ if (e.isIntersecting && !e.target._seen) { requestAnimationFrame(()=>reveal(e.target)); chIO.unobserve(e.target); } }),{threshold:.3});
+  charts.forEach(c=>chIO.observe(c));
+
+  // Calendario
+  let view = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), sel = TODAY;
+  const cal = document.getElementById('cal');
+  const chipHtml = t => `<span class="chip ${t.st}" style="background:${COL[t.c].c};--c:${COL[t.c].c}">${t.h.slice(0,2)}h ${COL[t.c].n.split(' ')[0]}</span>`;
+  const renderCal = () => {
+    document.getElementById('mes').textContent = view.toLocaleDateString('es-AR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
+    const start = addD(view, -((view.getDay()+6)%7));
+    let h = '';
+    for (let i=0;i<42;i++) {
+      const d = addD(start,i);
+      if (i>=35 && d.getMonth()!==view.getMonth()) break;
+      const ts = get(d).slice().sort((a,b)=>a.h.localeCompare(b.h));
+      const cls = ['day', d.getMonth()!==view.getMonth()?'out':'', dk(d)===TK?'hoy':'', dk(d)===dk(sel)?'sel':''].join(' ');
+      h += `<button type="button" class="${cls}" data-k="${dk(d)}" aria-label="${d.toLocaleDateString('es-AR',{day:'numeric',month:'long'})}, ${ts.length} turnos"><b>${d.getDate()}</b>${ts.map(chipHtml).join('')}</button>`;
+    }
+    cal.innerHTML = h;
+  };
+  const parseK = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+  const ST = {hecho:'Realizado', pend:'Pendiente', falta:'No se presentó'};
+  const renderDet = () => {
+    const ts = get(sel).map((t,i)=>({...t,i})).sort((a,b)=>a.h.localeCompare(b.h));
+    document.getElementById('detT').textContent = sel.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
+    document.getElementById('detS').textContent = ts.length ? `${ts.length} turno${ts.length>1?'s':''} de medición` : 'Sin turnos asignados';
+    document.getElementById('detL').innerHTML = ts.length ? ts.map(t=>`<li style="--c:${COL[t.c].c}">
+      <div><b>${t.h} · ${HRS[t.h]}</b><br>${COL[t.c].n}</div>
+      <select data-i="${t.i}" aria-label="Estado del turno">${Object.entries(ST).map(([v,l])=>`<option value="${v}"${v===t.st?' selected':''}>${l}</option>`).join('')}</select>
+      <p>${TAREA[t.h]}</p>
+      <button type="button" class="x" data-del="${t.i}">Quitar turno</button>
+    </li>`).join('') : '<li class="empty" style="border:0;padding:0">Agregá un turno con el formulario de abajo.</li>';
+  };
+  const refresh = () => { renderCal(); renderDet(); renderTable(); renderAl(); renderEq(); document.getElementById('prox').textContent = prox(); };
+
+  cal.addEventListener('click', e=>{ const b = e.target.closest('.day'); if (!b) return; sel = parseK(b.dataset.k); if (sel.getMonth()!==view.getMonth()) view = new Date(sel.getFullYear(), sel.getMonth(), 1); renderCal(); renderDet(); });
+  document.getElementById('prev').addEventListener('click',()=>{ view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCal(); });
+  document.getElementById('next').addEventListener('click',()=>{ view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCal(); });
+  document.getElementById('hoyBtn').addEventListener('click',()=>{ view = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); sel = TODAY; renderCal(); renderDet(); });
+  document.getElementById('detL').addEventListener('change', e=>{ const s = e.target.closest('select'); if (!s) return; get(sel)[+s.dataset.i].st = s.value; save(sel); refresh(); });
+  document.getElementById('detL').addEventListener('click', e=>{ const b = e.target.closest('[data-del]'); if (!b) return; get(sel).splice(+b.dataset.del,1); save(sel); refresh(); });
+  document.getElementById('addC').innerHTML = COL.map((c,i)=>`<option value="${i}">${c.n}</option>`).join('');
+  document.getElementById('addF').addEventListener('submit', e=>{ e.preventDefault(); const h = document.getElementById('addH').value; get(sel).push({c:+document.getElementById('addC').value, h, st: sel<TODAY?'hecho':'pend'}); save(sel); refresh(); });
+  document.getElementById('leg').innerHTML = COL.map(c=>`<span><i style="background:${c.c}"></i>${c.n}</span>`).join('') + '<span><i style="box-shadow:inset 0 0 0 1.5px var(--soft)"></i>Pendiente</span><span style="text-decoration:line-through">Ausente</span>';
+
+  // Tabla de mediciones
+  const renderTable = () => {
+    const rows = [];
+    for (let i=0; rows.length<8 && i<60; i++) {
+      const d = addD(TODAY,-i);
+      get(d).filter(t=>t.st==='hecho').sort((a,b)=>b.h.localeCompare(a.h)).forEach(t=>{ if (rows.length<8) rows.push({d,t,m:meas(d,t.h)}); });
+    }
+    document.getElementById('tb').innerHTML = rows.map(r=>`<tr>
+      <td>${lbl(r.d)} · ${r.t.h}</td>
+      <td><span class="dot" style="background:${COL[r.t.c].c}"></span>${COL[r.t.c].n}</td>
+      <td class="n"${+r.m.temp.toFixed(1)<30?' style="color:var(--bad)"':''}>${f(r.m.temp,1)} °C</td>
+      <td class="n"${r.m.ph<6.8?' style="color:var(--bad);font-weight:700"':''}>${f(r.m.ph,2)}</td>
+      <td class="n">${f(r.m.pres,1)} mbar</td>
+      <td class="n">${f(r.m.ch4,0)} %</td></tr>`).join('');
+  };
+
+  // Alertas
+  const renderAl = () => {
+    const a = [];
+    const pend = get(TODAY).filter(t=>t.st==='pend');
+    pend.forEach(t=>a.push({c:'var(--c1)', t:`Turno pendiente hoy a las ${t.h}`, s:COL[t.c].n}));
+    for (let i=1;i<=14;i++) {
+      const d = addD(TODAY,-i);
+      get(d).forEach(t=>{
+        if (t.st==='falta') a.push({c:'var(--c3)', t:`${COL[t.c].n} no se presentó al turno`, s:`${d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric'})} · ${t.h}`});
+        else if (t.st==='hecho') { const m = meas(d,t.h); if (m.ph<6.8) a.push({c:'var(--bad)', t:`pH ácido: ${f(m.ph,2)}`, s:`${lbl(d)} · ${t.h} · se recomienda agregar cal y bajar la carga`}); if (+m.temp.toFixed(1)<30) a.push({c:'var(--bad)', t:`Temperatura baja: ${f(m.temp,1)} °C`, s:`${lbl(d)} · ${t.h}`}); }
+      });
+    }
+    document.getElementById('al').innerHTML = a.slice(0,7).map(x=>`<li><i style="background:${x.c}"></i><div>${x.t}<small>${x.s}</small></div></li>`).join('') || '<li><i style="background:var(--c2)"></i><div>Sin alertas</div></li>';
+  };
+
+  // Cumplimiento por colaborador
+  const eqEl = document.getElementById('eq');
+  eqEl.innerHTML = COL.map((c,i)=>`<li><span>${c.n}</span><div class="bar"><i style="background:${c.c}"></i></div><b id="eq${i}"></b></li>`).join('');
+  let eqSeen = false;
+  const renderEq = () => {
+    const h = COL.map(()=>0), t = COL.map(()=>0);
+    for (let d=new Date(2026,10,1); d<=TODAY; d=addD(d,1)) for (const x of get(d)) { if (x.st==='hecho') {h[x.c]++;t[x.c]++} else if (x.st==='falta') t[x.c]++; }
+    COL.forEach((c,i)=>{ const p = t[i] ? h[i]/t[i]*100 : 0; document.getElementById('eq'+i).textContent = `${f(p,0)} %`; eqEl.children[i].querySelector('.bar i').dataset.w = p; if (eqSeen) eqEl.children[i].querySelector('.bar i').style.width = p+'%'; });
+    const kc = document.querySelector('#kpis [data-i="5"]'); if (kc && eqSeen) kc.textContent = f(cumpl(),0);
+  };
+  const eqIO = new IntersectionObserver(es=>{ if (es.some(e=>e.isIntersecting)) { eqSeen = true; eqEl.querySelectorAll('.bar i').forEach(b=>b.style.width = b.dataset.w+'%'); eqIO.disconnect(); } },{threshold:.3});
+  eqIO.observe(eqEl);
+
+  // Navegación lateral
+  const navs = [...document.querySelectorAll('aside a.nv')];
+  const secIO = new IntersectionObserver(es=>es.forEach(e=>{ if (e.isIntersecting) navs.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+e.target.id)); }),{rootMargin:'-30% 0px -60% 0px'});
+  ['resumen','metricas','agenda','mediciones','equipo'].forEach(id=>secIO.observe(document.getElementById(id)));
+
+  refresh();
+}
+</script>
+</body>
+</html>
